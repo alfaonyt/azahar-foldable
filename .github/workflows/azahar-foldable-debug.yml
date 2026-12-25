@@ -33,13 +33,29 @@ jobs:
         run: |
           echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          echo "y" | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "ndk;27.3.13750724" "cmake;3.30.3"
+          SDK_MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          # The upstream target is API 37, which may not be available on a runner.
+          # Fall back to the stable API 36 toolchain only for this test APK.
+          if [ ! -f "$SDK/platforms/android-37/android.jar" ]; then
+            echo y | "$SDK_MANAGER" "platforms;android-37" || true
+          fi
+          if [ -f "$SDK/platforms/android-37/android.jar" ]; then
+            echo "FOLDABLE_SDK_LEVEL=37" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Android 37 is unavailable; using API 36 for the test APK."
+            echo y | "$SDK_MANAGER" "platforms;android-36"
+            echo "FOLDABLE_SDK_LEVEL=36" >> "$GITHUB_ENV"
+          fi
+          echo y | "$SDK_MANAGER" "ndk;27.3.13750724" "cmake;3.30.3"
           df -h
 
-      - name: Select ARM64 only for this test build
+      - name: Select ARM64 and the installed SDK for this test build
         run: |
           sed -i 's/val abiFilter = listOf("arm64-v8a", "x86_64")/val abiFilter = listOf("arm64-v8a")/' src/android/app/build.gradle.kts
-          grep 'val abiFilter' src/android/app/build.gradle.kts
+          if [ "$FOLDABLE_SDK_LEVEL" = 36 ]; then
+            sed -i -e 's/compileSdkVersion = "android-37"/compileSdkVersion = "android-36"/' -e 's/targetSdk = 37/targetSdk = 36/' src/android/app/build.gradle.kts
+          fi
+          grep -E 'val abiFilter|compileSdkVersion|targetSdk =' src/android/app/build.gradle.kts
 
       - name: Build signed APK
         working-directory: src/android
