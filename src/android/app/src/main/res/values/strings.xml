@@ -1151,4 +1151,12 @@
     <string name="update_check_channel_stable">Stable</string>
     <string name="update_check_channel_prerelease">Prerelease</string>
 
+    <string name="foldable_layout">Foldable layout</string>
+    <string name="foldable_layout_off">Off (use Azahar layout settings)</string>
+    <string name="foldable_layout_auto">Automatic (fold, unfold and tabletop)</string>
+    <string name="foldable_layout_force_tabletop">Force tabletop (horizontal center split)</string>
+    <string name="foldable_manual_controls">Foldable layout disabled to edit manual controls.</string>
+    <string name="cover_shoulders">Cover-screen shoulder buttons</string>
+    <string name="cover_shoulders_stop">Stop cover-screen shoulder buttons</string>
+    <string name="cover_shoulders_unavailable">Rear display presentation is unavailable. Unfold the phone and check whether your device supports it.</string>
 </resources>

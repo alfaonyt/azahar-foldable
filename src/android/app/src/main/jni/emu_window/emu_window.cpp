@@ -33,8 +33,19 @@ bool EmuWindow_Android::OnSurfaceChanged(ANativeWindow* surface) {
     render_window = surface;
     window_info.type = Frontend::WindowSystemType::Android;
     window_info.render_surface = surface;
+    if (!is_secondary) {
+        TouchReleased();
+    }
     OnFramebufferSizeChanged();
     return true;
+}
+
+void EmuWindow_Android::RefreshFoldableLayout() {
+    std::scoped_lock lock{window_mutex};
+    if (window_width > 0 && window_height > 0) {
+        TouchReleased();
+        OnFramebufferSizeChanged();
+    }
 }
 
 bool EmuWindow_Android::OnTouchEvent(int x, int y, bool pressed) {

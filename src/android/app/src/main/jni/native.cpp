@@ -577,6 +577,16 @@ void Java_org_citra_citra_1emu_NativeLibrary_notifyOrientationChange([[maybe_unu
                                                                      jboolean portrait) {
     Settings::values.layout_option = static_cast<Settings::LayoutOption>(layout_option);
 }
+void Java_org_citra_citra_1emu_NativeLibrary_setAndroidFoldableLayout(
+    [[maybe_unused]] JNIEnv* env, [[maybe_unused]] jobject obj, jint mode,
+    jint hinge_start, jint hinge_end, jboolean reserve_controls) {
+    Frontend::EmuWindow::SetAndroidFoldableLayout(mode, hinge_start, hinge_end, reserve_controls);
+    std::scoped_lock lock(surface_mutex);
+    if (window && s_surface && Core::System::GetInstance().IsPoweredOn()) {
+        window->RefreshFoldableLayout();
+    }
+}
+
 void Java_org_citra_citra_1emu_NativeLibrary_updateFramebuffer([[maybe_unused]] JNIEnv* env,
                                                                [[maybe_unused]] jobject obj,
                                                                jboolean is_portrait_mode) {

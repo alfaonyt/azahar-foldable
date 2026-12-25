@@ -70,6 +70,7 @@ class SecondaryDisplay(val context: Context) : DisplayManager.DisplayListener {
     val availableDisplays get() = getSecondaryDisplays()
     var preferredDisplayId = -1
     var currentDisplayId = -1
+    var forceHiddenForCoverControls = false
     internal val vd = getOrCreateVirtualDisplay(displayManager)
 
     private val rejectedDisplays = mutableSetOf<Int>()
@@ -131,7 +132,7 @@ class SecondaryDisplay(val context: Context) : DisplayManager.DisplayListener {
 
         // intentional cache a local copy to avoid frequent calls to getSecondaryDisplays()
         val secondaryDisplays = getSecondaryDisplays()
-        val displayToUse = if (secondaryDisplays.isEmpty() ||
+        val displayToUse = if (forceHiddenForCoverControls || secondaryDisplays.isEmpty() ||
             // Theoretically, the NONE option is no longer selectable, but
             // I am leaving this in for backwards compatibility
             CitraSettings.activeSettings.get(IntSetting.SECONDARY_DISPLAY_LAYOUT) ==

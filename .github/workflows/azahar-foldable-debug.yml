@@ -1,0 +1,66 @@
+name: Azahar Foldable ARM64 test APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - foldable
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foldable-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Test foldable native geometry
+        run: |
+          g++ -std=c++20 -Wall -Wextra -Werror -pedantic -I src foldable-tests/test_foldable_geometry.cpp -o /tmp/foldable-test
+          /tmp/foldable-test
+
+      - name: Install Android toolchain
+        shell: bash
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "y" | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "ndk;27.3.13750724" "cmake;3.30.3"
+          df -h
+
+      - name: Select ARM64 only for this test build
+        run: |
+          sed -i 's/val abiFilter = listOf("arm64-v8a", "x86_64")/val abiFilter = listOf("arm64-v8a")/' src/android/app/build.gradle.kts
+          grep 'val abiFilter' src/android/app/build.gradle.kts
+
+      - name: Build signed APK
+        working-directory: src/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleVanillaRelWithDebInfo
+
+      - name: Verify APK signing and ABI
+        shell: bash
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          APK="$(find src/android/app/build/outputs/apk -type f -name '*.apk' -print -quit)"
+          test -n "$APK"
+          APK_SIGNER="$(find "$SDK/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          "$APK_SIGNER" verify --verbose --print-certs "$APK"
+          unzip -l "$APK" | grep 'lib/arm64-v8a/'
+          sha256sum "$APK"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: azahar-foldable-arm64-test
+          path: src/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error

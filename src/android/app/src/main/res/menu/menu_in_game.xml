@@ -23,6 +23,16 @@
         android:title="@string/menu_emulation_amiibo" />
 
     <item
+        android:id="@+id/menu_foldable_layout"
+        android:icon="@drawable/ic_splitscreen"
+        android:title="@string/foldable_layout" />
+
+    <item
+        android:id="@+id/menu_cover_shoulders"
+        android:icon="@drawable/ic_controller"
+        android:title="@string/cover_shoulders" />
+
+    <item
         android:id="@+id/menu_landscape_screen_layout"
         android:icon="@drawable/ic_fit_screen"
         android:title="@string/emulation_switch_screen_layout" />

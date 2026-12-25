@@ -251,6 +251,11 @@ public:
      * Convenience method to update the current frame layout
      * Read from the current settings to determine which layout to use.
      */
+#ifdef ANDROID
+    // A transient, process-local posture override (does not change user settings).
+    static void SetAndroidFoldableLayout(int mode, int hinge_start, int hinge_end, bool reserve_controls);
+#endif
+
     void UpdateCurrentFramebufferLayout(unsigned width, unsigned height,
                                         bool is_portrait_mode = {});
 

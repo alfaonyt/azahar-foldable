@@ -24,6 +24,9 @@ public:
     /// Called by the onSurfaceChanges() method to change the surface
     bool OnSurfaceChanged(ANativeWindow* surface);
 
+    // Recompute from the real surface dimensions without replacing or recreating it.
+    void RefreshFoldableLayout();
+
     /// Handles touch event that occur.(Touched or released)
     bool OnTouchEvent(int x, int y, bool pressed);
 

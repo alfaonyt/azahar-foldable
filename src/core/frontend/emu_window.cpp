@@ -3,6 +3,10 @@
 // Refer to the LICENSE.txt file included.
 
 #include <cmath>
+#ifdef ANDROID
+#include <atomic>
+#include "core/frontend/foldable_layout_geometry.h"
+#endif
 #include <mutex>
 #include "common/settings.h"
 #include "core/3ds.h"
@@ -10,6 +14,17 @@
 #include "core/frontend/input.h"
 
 namespace Frontend {
+#ifdef ANDROID
+static std::atomic<FoldableLayout::Pixel> android_foldable_config{};
+
+void EmuWindow::SetAndroidFoldableLayout(int mode, int hinge_start, int hinge_end, bool reserve_controls) {
+    const auto selected = mode >= 1 && mode <= 3 ? static_cast<FoldableLayout::Mode>(mode)
+                                                : FoldableLayout::Mode::Disabled;
+    android_foldable_config.store(FoldableLayout::Pack(
+        selected, static_cast<FoldableLayout::Pixel>(std::max(0, hinge_start)),
+        static_cast<FoldableLayout::Pixel>(std::max(0, hinge_end)), reserve_controls));
+}
+#endif
 /// We need a global touch state that is shared across the different window instances
 static std::weak_ptr<EmuWindow::TouchState> global_touch_state;
 
@@ -198,6 +213,29 @@ void EmuWindow::UpdateCurrentFramebufferLayout(u32 width, u32 height, bool is_po
     Layout::FramebufferLayout layout;
     const Settings::LayoutOption layout_option = Settings::values.layout_option.GetValue();
     const Settings::StereoRenderOption stereo_option = get3DMode();
+#ifdef ANDROID
+    // Foldable mode is a primary-window, mono-only runtime override. Do not write
+    // the user's portrait/landscape settings or change the secondary display.
+    if (!is_secondary && stereo_option == Settings::StereoRenderOption::Off) {
+        const auto config = android_foldable_config.load();
+        const auto geometry = FoldableLayout::Make(
+            width, height, FoldableLayout::UnpackMode(config),
+            FoldableLayout::UnpackStart(config), FoldableLayout::UnpackEnd(config),
+            Settings::values.swap_screen.GetValue(), Settings::values.use_integer_scaling.GetValue(),
+            FoldableLayout::UnpackReserveControls(config));
+        if (geometry) {
+            const auto& top = geometry->top;
+            const auto& bottom = geometry->bottom;
+            layout = Layout::FramebufferLayout{
+                width, height, true, true,
+                {top.left, top.top, top.right, top.bottom},
+                {bottom.left, bottom.top, bottom.right, bottom.bottom}, true};
+            layout.render_3d_mode = stereo_option;
+            NotifyFramebufferLayoutChanged(layout);
+            return;
+        }
+    }
+#endif
     bool render_full_stereo = (stereo_option == Settings::StereoRenderOption::SideBySideFull);
     bool is_bottom = is_secondary;
     if (Settings::values.swap_screen.GetValue())

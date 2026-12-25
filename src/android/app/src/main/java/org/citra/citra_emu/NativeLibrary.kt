@@ -218,6 +218,14 @@ object NativeLibrary {
      */
     external fun updateFramebuffer(isPortrait: Boolean)
 
+    /** Runtime primary-screen layout; hinge edges are normalized to 0..10000. */
+    external fun setAndroidFoldableLayout(
+        mode: Int,
+        hingeStart: Int,
+        hingeEnd: Int,
+        reserveControls: Boolean
+    )
+
     /**
      * Swaps the top and bottom screens.
      */

@@ -61,6 +61,8 @@ import org.citra.citra_emu.activities.EmulationActivity
 import org.citra.citra_emu.databinding.DialogCheckboxBinding
 import org.citra.citra_emu.databinding.DialogSliderBinding
 import org.citra.citra_emu.databinding.FragmentEmulationBinding
+import org.citra.citra_emu.display.CoverShoulderController
+import org.citra.citra_emu.display.FoldableLayoutController
 import org.citra.citra_emu.display.PortraitScreenLayout
 import org.citra.citra_emu.display.ScreenAdjustmentUtil
 import org.citra.citra_emu.display.ScreenLayout
@@ -102,6 +104,8 @@ class EmulationFragment :
 
     private lateinit var game: Game
     private lateinit var screenAdjustmentUtil: ScreenAdjustmentUtil
+    private var foldableLayoutController: FoldableLayoutController? = null
+    private var coverShoulderController: CoverShoulderController? = null
 
     private val emulationViewModel: EmulationViewModel by activityViewModels()
     private val activeSettings get() = CitraSettings.activeSettings
@@ -197,6 +201,20 @@ class EmulationFragment :
         super.onViewCreated(view, savedInstanceState)
         if (requireActivity().isFinishing) {
             return
+        }
+        foldableLayoutController = FoldableLayoutController(
+            requireActivity(),
+            viewLifecycleOwner,
+            binding.surfaceEmulation,
+            binding.surfaceInputOverlay
+        )
+        coverShoulderController = CoverShoulderController(
+            emulationActivity, viewLifecycleOwner
+        ) { active ->
+            binding.surfaceInputOverlay.setRearShouldersActive(active)
+            binding.inGameMenu.menu.findItem(R.id.menu_cover_shoulders).setTitle(
+                if (active) R.string.cover_shoulders_stop else R.string.cover_shoulders
+            )
         }
         binding.surfaceEmulation.holder.addCallback(this)
         binding.doneControlConfig.setOnClickListener {
@@ -317,12 +335,24 @@ class EmulationFragment :
                     true
                 }
 
+                R.id.menu_cover_shoulders -> {
+                    coverShoulderController?.toggle()
+                    true
+                }
+
+                R.id.menu_foldable_layout -> {
+                    showFoldableLayoutMenu()
+                    true
+                }
+
                 R.id.menu_landscape_screen_layout -> {
+                    foldableLayoutController?.setMode(FoldableLayoutController.OFF)
                     showLandscapeScreenLayoutMenu()
                     true
                 }
 
                 R.id.menu_portrait_screen_layout -> {
+                    foldableLayoutController?.setMode(FoldableLayoutController.OFF)
                     showPortraitScreenLayoutMenu()
                     true
                 }
@@ -338,6 +368,7 @@ class EmulationFragment :
                 }
 
                 R.id.menu_rotate_upright -> {
+                    foldableLayoutController?.setMode(FoldableLayoutController.OFF)
                     screenAdjustmentUtil.toggleScreenUpright()
                     true
                 }
@@ -523,6 +554,7 @@ class EmulationFragment :
 
     override fun onResume() {
         super.onResume()
+        foldableLayoutController?.refresh()
         if (!::emulationState.isInitialized) return
         if (NativeLibrary.isRunning()) {
             emulationState.unpause()
@@ -550,13 +582,23 @@ class EmulationFragment :
     }
 
     override fun onPause() {
+        coverShoulderController?.releaseButtons()
         if (NativeLibrary.isRunning()) {
             emulationState.pause()
         }
         super.onPause()
     }
 
+    override fun onStop() {
+        coverShoulderController?.stop()
+        super.onStop()
+    }
+
     override fun onDestroyView() {
+        coverShoulderController?.close()
+        coverShoulderController = null
+        foldableLayoutController?.close()
+        foldableLayoutController = null
         perfStatsUpdater?.let { perfStatsUpdateHandler.removeCallbacks(it) }
         perfStatsUpdater = null
         super.onDestroyView()
@@ -752,6 +794,7 @@ class EmulationFragment :
             when (it.itemId) {
                 R.id.menu_show_overlay -> {
                     EmulationMenuSettings.showOverlay = !EmulationMenuSettings.showOverlay
+                    foldableLayoutController?.refresh()
                     binding.surfaceInputOverlay.refreshControls()
                     true
                 }
@@ -772,6 +815,12 @@ class EmulationFragment :
                 }
 
                 R.id.menu_emulation_edit_layout -> {
+                    if ((foldableLayoutController?.preferenceMode ?: 0) != FoldableLayoutController.OFF) {
+                        foldableLayoutController?.setMode(FoldableLayoutController.OFF)
+                        Toast.makeText(
+                            requireContext(), R.string.foldable_manual_controls, Toast.LENGTH_SHORT
+                        ).show()
+                    }
                     editControlsPlacement()
                     binding.drawerLayout.close()
                     true
@@ -956,6 +1005,25 @@ class EmulationFragment :
             .setPositiveButton(android.R.string.ok) { _: DialogInterface?, _: Int ->
                 editor.apply()
             }
+            .show()
+    }
+
+    private fun showFoldableLayoutMenu() {
+        val controller = foldableLayoutController ?: return
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.foldable_layout)
+            .setSingleChoiceItems(
+                arrayOf(
+                    getString(R.string.foldable_layout_off),
+                    getString(R.string.foldable_layout_auto),
+                    getString(R.string.foldable_layout_force_tabletop)
+                ),
+                controller.preferenceMode
+            ) { dialog, which ->
+                controller.setMode(which)
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
@@ -1635,6 +1703,7 @@ class EmulationFragment :
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
         Log.debug("[EmulationFragment] Surface changed. Resolution: " + width + "x" + height)
+        foldableLayoutController?.refresh()
         emulationState.newSurface(holder.surface)
     }
 
