@@ -56,6 +56,7 @@ import org.citra.citra_emu.fragments.GrantMissingFilesystemPermissionFragment
 import org.citra.citra_emu.fragments.GrantMissingLanPermissionFragment
 import org.citra.citra_emu.fragments.SelectUserDirectoryDialogFragment
 import org.citra.citra_emu.fragments.UpdateUserDirectoryDialogFragment
+import org.citra.citra_emu.utils.Android17Compat
 import org.citra.citra_emu.utils.BuildUtil
 import org.citra.citra_emu.utils.CiaInstallWorker
 import org.citra.citra_emu.utils.CitraDirectoryHelper
@@ -293,7 +294,7 @@ class MainActivity :
             }
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+        if (Build.VERSION.SDK_INT >= Android17Compat.API_LEVEL) {
             if (supportFragmentManager.findFragmentByTag(GrantMissingLanPermissionFragment.TAG) ==
                 null
             ) {
@@ -302,7 +303,7 @@ class MainActivity :
 
                 if (ContextCompat.checkSelfPermission(
                         this,
-                        Manifest.permission.ACCESS_LOCAL_NETWORK
+                        Android17Compat.ACCESS_LOCAL_NETWORK
                     ) != PackageManager.PERMISSION_GRANTED
                 ) {
                     requestMissingLanPermission()

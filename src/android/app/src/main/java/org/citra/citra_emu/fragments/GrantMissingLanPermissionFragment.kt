@@ -4,13 +4,11 @@
 
 package org.citra.citra_emu.fragments
 
-import android.Manifest
 import android.app.Dialog
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
@@ -21,8 +19,9 @@ import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.citra.citra_emu.R
 import org.citra.citra_emu.ui.main.MainActivity
+import org.citra.citra_emu.utils.Android17Compat
 
-@RequiresApi(Build.VERSION_CODES.CINNAMON_BUN)
+@RequiresApi(Android17Compat.API_LEVEL)
 class GrantMissingLanPermissionFragment : DialogFragment() {
     private lateinit var mainActivity: MainActivity
 
@@ -35,7 +34,7 @@ class GrantMissingLanPermissionFragment : DialogFragment() {
             .setTitle(R.string.missing_permissions)
             .setMessage(R.string.lan_permission_lost)
             .setPositiveButton(android.R.string.ok) { _: DialogInterface, _: Int ->
-                permissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+                permissionLauncher.launch(Android17Compat.ACCESS_LOCAL_NETWORK)
             }
             .show()
     }
@@ -43,7 +42,7 @@ class GrantMissingLanPermissionFragment : DialogFragment() {
     private fun openAndroidAppSettings() {
         if (ContextCompat.checkSelfPermission(
                 mainActivity,
-                Manifest.permission.ACCESS_LOCAL_NETWORK
+                Android17Compat.ACCESS_LOCAL_NETWORK
             ) != PackageManager.PERMISSION_GRANTED
         ) {
             val intent =

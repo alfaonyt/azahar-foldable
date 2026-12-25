@@ -42,7 +42,7 @@ jobs:
           if [ -f "$SDK/platforms/android-37/android.jar" ]; then
             echo "FOLDABLE_SDK_LEVEL=37" >> "$GITHUB_ENV"
           else
-            echo "::warning::Android 37 is unavailable; using API 36 for the test APK."
+            echo "::warning::Android 37 is unavailable; using API 36 to compile the test APK; targeting API 37."
             echo y | "$SDK_MANAGER" "platforms;android-36"
             echo "FOLDABLE_SDK_LEVEL=36" >> "$GITHUB_ENV"
           fi
@@ -53,17 +53,23 @@ jobs:
         run: |
           sed -i 's/val abiFilter = listOf("arm64-v8a", "x86_64")/val abiFilter = listOf("arm64-v8a")/' src/android/app/build.gradle.kts
           if [ "$FOLDABLE_SDK_LEVEL" = 36 ]; then
-            sed -i -e 's/compileSdkVersion = "android-37"/compileSdkVersion = "android-36"/' -e 's/targetSdk = 37/targetSdk = 36/' src/android/app/build.gradle.kts
+            sed -i 's/compileSdkVersion = "android-37"/compileSdkVersion = "android-36"/' src/android/app/build.gradle.kts
           fi
           grep -E 'val abiFilter|compileSdkVersion|targetSdk =' src/android/app/build.gradle.kts
+
+      # Catch JVM/Android compile errors before spending time on the native build.
+      - name: Compile Kotlin preflight
+        working-directory: src/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:compileVanillaRelWithDebInfoKotlin
 
       - name: Build signed APK
         working-directory: src/android
         run: |
-          chmod +x ./gradlew
           ./gradlew --no-daemon assembleVanillaRelWithDebInfo
 
-      - name: Verify APK signing and ABI
+      - name: Verify APK signing, target SDK and ABI
         shell: bash
         run: |
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
@@ -71,6 +77,9 @@ jobs:
           test -n "$APK"
           APK_SIGNER="$(find "$SDK/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           "$APK_SIGNER" verify --verbose --print-certs "$APK"
+          AAPT="$(find "$SDK/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          "$AAPT" dump badging "$APK" | grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)"
+          "$AAPT" dump badging "$APK" | grep -Fx "targetSdkVersion:'37'"
           unzip -l "$APK" | grep 'lib/arm64-v8a/'
           sha256sum "$APK"
 

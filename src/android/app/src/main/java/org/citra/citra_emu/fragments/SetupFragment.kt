@@ -43,6 +43,7 @@ import org.citra.citra_emu.model.PageState
 import org.citra.citra_emu.model.SetupCallback
 import org.citra.citra_emu.model.SetupPage
 import org.citra.citra_emu.ui.main.MainActivity
+import org.citra.citra_emu.utils.Android17Compat
 import org.citra.citra_emu.utils.BuildUtil
 import org.citra.citra_emu.utils.CitraDirectoryHelper
 import org.citra.citra_emu.utils.GameHelper
@@ -194,7 +195,7 @@ class SetupFragment : Fragment() {
                                 )
                             )
                         }
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+                        if (Build.VERSION.SDK_INT >= Android17Compat.API_LEVEL) {
                             add(
                                 PageButton(
                                     R.drawable.ic_network,
@@ -203,13 +204,13 @@ class SetupFragment : Fragment() {
                                     buttonAction = {
                                         pageButtonCallback = it
                                         permissionLauncher.launch(
-                                            Manifest.permission.ACCESS_LOCAL_NETWORK
+                                            Android17Compat.ACCESS_LOCAL_NETWORK
                                         )
                                     },
                                     buttonState = {
                                         if (ContextCompat.checkSelfPermission(
                                                 requireContext(),
-                                                Manifest.permission.ACCESS_LOCAL_NETWORK
+                                                Android17Compat.ACCESS_LOCAL_NETWORK
                                             ) == PackageManager.PERMISSION_GRANTED
                                         ) {
                                             ButtonState.BUTTON_ACTION_COMPLETE

@@ -14,7 +14,7 @@ The foldable geometry passed 19,515 standalone C++20 validation cases, including
 
 ## Test build
 
-The Android-only GitHub Actions workflow builds the `vanillaRelWithDebInfo` variant for ARM64 and verifies the APK signature. That variant has the upstream `.debug` application ID suffix, allowing installation alongside the normal release. It does not use a production signing secret. The CI test build uses API 36 as a fallback if the upstream API 37 SDK package is unavailable; the source itself retains the upstream SDK settings. Download the artifact from the relevant Actions run.
+The Android-only GitHub Actions workflow builds the `vanillaRelWithDebInfo` variant for ARM64 and verifies the APK signature. That variant has the upstream `.debug` application ID suffix, allowing installation alongside the normal release. It does not use a production signing secret. The CI test build uses the API 36 compiler SDK as a fallback if the upstream API 37 SDK package is unavailable, but still targets API 37 and retains the Android 17 local-network permission declaration and runtime prompts. A Kotlin preflight runs before the lengthy native build. Download the artifact from the relevant Actions run.
 
 To build manually or run the tests, see the upstream Azahar build instructions:
 https://github.com/azahar-emu/azahar/wiki/Building-from-Source
