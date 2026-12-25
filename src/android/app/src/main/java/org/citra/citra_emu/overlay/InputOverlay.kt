@@ -27,7 +27,6 @@ import androidx.core.view.ViewCompat
 import androidx.preference.PreferenceManager
 import java.lang.NullPointerException
 import kotlin.math.min
-import kotlin.math.roundToInt
 import org.citra.citra_emu.CitraApplication
 import org.citra.citra_emu.NativeLibrary
 import org.citra.citra_emu.R
@@ -52,7 +51,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
     private val overlayDpads: MutableSet<InputOverlayDrawableDpad> = HashSet()
     private val overlayJoysticks: MutableSet<InputOverlayDrawableJoystick> = HashSet()
     private var isInEditMode = false
-    private var foldableControlArea: Rect? = null
+    private var foldableControlSlots: List<Rect>? = null
     private var foldableTouchOffsetX = 0
     private var foldableTouchOffsetY = 0
     private var rearShouldersActive = false
@@ -151,7 +150,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             var xPosition = event.getX(pointerIndex).toInt()
             var yPosition = event.getY(pointerIndex).toInt()
 
-            if (foldableControlArea != null) {
+            if (foldableControlSlots != null) {
                 // Both views are window-relative, but may have different cutout margins.
                 xPosition += foldableTouchOffsetX
                 yPosition += foldableTouchOffsetY
@@ -453,7 +452,10 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
     }
 
     private fun addOverlayControls(orientation: String) {
-        if (preferences.getBoolean("buttonToggle0", true)) {
+        if (
+            preferences.getBoolean("buttonToggle0", true) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.BUTTON_A)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -461,11 +463,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_a_pressed,
                     NativeLibrary.ButtonType.BUTTON_A,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.BUTTON_A)
                 )
             )
         }
-        if (preferences.getBoolean("buttonToggle1", true)) {
+        if (
+            preferences.getBoolean("buttonToggle1", true) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.BUTTON_B)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -473,11 +478,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_b_pressed,
                     NativeLibrary.ButtonType.BUTTON_B,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.BUTTON_B)
                 )
             )
         }
-        if (preferences.getBoolean("buttonToggle2", true)) {
+        if (
+            preferences.getBoolean("buttonToggle2", true) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.BUTTON_X)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -485,11 +493,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_x_pressed,
                     NativeLibrary.ButtonType.BUTTON_X,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.BUTTON_X)
                 )
             )
         }
-        if (preferences.getBoolean("buttonToggle3", true)) {
+        if (
+            preferences.getBoolean("buttonToggle3", true) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.BUTTON_Y)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -497,11 +508,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_y_pressed,
                     NativeLibrary.ButtonType.BUTTON_Y,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.BUTTON_Y)
                 )
             )
         }
-        if (!rearShouldersActive && preferences.getBoolean("buttonToggle4", true)) {
+        if (
+            !rearShouldersActive && preferences.getBoolean("buttonToggle4", true) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.TRIGGER_L)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -509,11 +523,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_l_pressed,
                     NativeLibrary.ButtonType.TRIGGER_L,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.TRIGGER_L)
                 )
             )
         }
-        if (!rearShouldersActive && preferences.getBoolean("buttonToggle5", true)) {
+        if (
+            !rearShouldersActive && preferences.getBoolean("buttonToggle5", true) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.TRIGGER_R)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -521,11 +538,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_r_pressed,
                     NativeLibrary.ButtonType.TRIGGER_R,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.TRIGGER_R)
                 )
             )
         }
-        if (!rearShouldersActive && preferences.getBoolean("buttonToggle6", false)) {
+        if (
+            !rearShouldersActive && preferences.getBoolean("buttonToggle6", false) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.BUTTON_ZL)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -533,11 +553,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_zl_pressed,
                     NativeLibrary.ButtonType.BUTTON_ZL,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.BUTTON_ZL)
                 )
             )
         }
-        if (!rearShouldersActive && preferences.getBoolean("buttonToggle7", false)) {
+        if (
+            !rearShouldersActive && preferences.getBoolean("buttonToggle7", false) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.BUTTON_ZR)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -545,11 +568,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_zr_pressed,
                     NativeLibrary.ButtonType.BUTTON_ZR,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.BUTTON_ZR)
                 )
             )
         }
-        if (preferences.getBoolean("buttonToggle8", true)) {
+        if (
+            preferences.getBoolean("buttonToggle8", true) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.BUTTON_START)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -557,11 +583,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_start_pressed,
                     NativeLibrary.ButtonType.BUTTON_START,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.BUTTON_START)
                 )
             )
         }
-        if (preferences.getBoolean("buttonToggle9", true)) {
+        if (
+            preferences.getBoolean("buttonToggle9", true) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.BUTTON_SELECT)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -569,11 +598,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_select_pressed,
                     NativeLibrary.ButtonType.BUTTON_SELECT,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.BUTTON_SELECT)
                 )
             )
         }
-        if (preferences.getBoolean("buttonToggle10", true)) {
+        if (
+            preferences.getBoolean("buttonToggle10", true) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.DPAD_UP)
+        ) {
             overlayDpads.add(
                 initializeOverlayDpad(
                     context,
@@ -585,11 +617,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     NativeLibrary.ButtonType.DPAD_LEFT,
                     NativeLibrary.ButtonType.DPAD_RIGHT,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.DPAD_UP)
                 )
             )
         }
-        if (preferences.getBoolean("buttonToggle11", true)) {
+        if (
+            preferences.getBoolean("buttonToggle11", true) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.STICK_LEFT)
+        ) {
             overlayJoysticks.add(
                 initializeOverlayJoystick(
                     context,
@@ -598,11 +633,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.stick_main_pressed,
                     NativeLibrary.ButtonType.STICK_LEFT,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.STICK_LEFT)
                 )
             )
         }
-        if (preferences.getBoolean("buttonToggle12", false)) {
+        if (
+            preferences.getBoolean("buttonToggle12", false) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.STICK_C)
+        ) {
             overlayJoysticks.add(
                 initializeOverlayJoystick(
                     context,
@@ -611,11 +649,14 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.stick_c_pressed,
                     NativeLibrary.ButtonType.STICK_C,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.STICK_C)
                 )
             )
         }
-        if (preferences.getBoolean("buttonToggle13", false)) {
+        if (
+            preferences.getBoolean("buttonToggle13", false) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.BUTTON_HOME)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -623,12 +664,15 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_home_pressed,
                     NativeLibrary.ButtonType.BUTTON_HOME,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.BUTTON_HOME)
                 )
             )
         }
 
-        if (preferences.getBoolean("buttonToggle14", false)) {
+        if (
+            preferences.getBoolean("buttonToggle14", false) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.BUTTON_SWAP)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -636,12 +680,15 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_swap_pressed,
                     NativeLibrary.ButtonType.BUTTON_SWAP,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.BUTTON_SWAP)
                 )
             )
         }
 
-        if (preferences.getBoolean("buttonToggle15", false)) {
+        if (
+            preferences.getBoolean("buttonToggle15", false) &&
+            canPlaceFoldableControl(NativeLibrary.ButtonType.BUTTON_TURBO)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -649,12 +696,15 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_turbo_pressed,
                     NativeLibrary.ButtonType.BUTTON_TURBO,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(NativeLibrary.ButtonType.BUTTON_TURBO)
                 )
             )
         }
 
-        if (preferences.getBoolean("buttonToggle16", false)) {
+        if (
+            preferences.getBoolean("buttonToggle16", false) &&
+            canPlaceFoldableControl(Hotkey.COMBO_BUTTON.button)
+        ) {
             overlayButtons.add(
                 initializeOverlayButton(
                     context,
@@ -662,22 +712,46 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
                     R.drawable.button_combo_pressed,
                     Hotkey.COMBO_BUTTON.button,
                     orientation,
-                    foldableControlArea
+                    foldableSlot(Hotkey.COMBO_BUTTON.button)
                 )
             )
         }
     }
 
-    /**
-     * Use a transient normalized control area for foldable mode. Never save these
-     * positions over the user's manually configured portrait/landscape positions.
-     */
-    fun setFoldableControlArea(area: Rect?, touchOffsetX: Int, touchOffsetY: Int) {
+    // Native slot order follows the button-toggle order. These transient
+    // positions never overwrite manually configured stock overlay positions.
+    private val foldableSlotIds = intArrayOf(
+        NativeLibrary.ButtonType.BUTTON_A,
+        NativeLibrary.ButtonType.BUTTON_B,
+        NativeLibrary.ButtonType.BUTTON_X,
+        NativeLibrary.ButtonType.BUTTON_Y,
+        NativeLibrary.ButtonType.TRIGGER_L,
+        NativeLibrary.ButtonType.TRIGGER_R,
+        NativeLibrary.ButtonType.BUTTON_ZL,
+        NativeLibrary.ButtonType.BUTTON_ZR,
+        NativeLibrary.ButtonType.BUTTON_START,
+        NativeLibrary.ButtonType.BUTTON_SELECT,
+        NativeLibrary.ButtonType.DPAD_UP,
+        NativeLibrary.ButtonType.STICK_LEFT,
+        NativeLibrary.ButtonType.STICK_C,
+        NativeLibrary.ButtonType.BUTTON_HOME,
+        NativeLibrary.ButtonType.BUTTON_SWAP,
+        NativeLibrary.ButtonType.BUTTON_TURBO,
+        Hotkey.COMBO_BUTTON.button
+    )
+
+    private fun foldableSlot(id: Int): Rect? =
+        foldableControlSlots?.let { it.getOrNull(foldableSlotIds.indexOf(id)) ?: Rect() }
+
+    private fun canPlaceFoldableControl(id: Int): Boolean =
+        foldableSlot(id)?.isEmpty != true
+
+    fun setFoldableControlSlots(slots: List<Rect>?, touchOffsetX: Int, touchOffsetY: Int) {
         foldableTouchOffsetX = touchOffsetX
         foldableTouchOffsetY = touchOffsetY
-        if (area == foldableControlArea) return
+        if (slots == foldableControlSlots) return
         releaseTrackedControls()
-        foldableControlArea = area?.let { Rect(it) }
+        foldableControlSlots = slots?.map { Rect(it) }
         refreshControls()
     }
 
@@ -1167,8 +1241,8 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             val vectorDrawable = ContextCompat.getDrawable(context, drawableId) as VectorDrawable
 
             val bitmap = Bitmap.createBitmap(
-                (vectorDrawable.intrinsicWidth * scale).toInt(),
-                (vectorDrawable.intrinsicHeight * scale).toInt(),
+                (vectorDrawable.intrinsicWidth * scale).toInt().coerceAtLeast(1),
+                (vectorDrawable.intrinsicHeight * scale).toInt().coerceAtLeast(1),
                 Bitmap.Config.ARGB_8888
             )
 
@@ -1200,70 +1274,27 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             )
         }
 
-        // Fractions inside the available control pane. The sides of the pane are
-        // used for movement and face buttons, keeping the center clear for touch.
-        private fun foldableAnchor(id: Int): Pair<Float, Float> = when (id) {
-            NativeLibrary.ButtonType.BUTTON_A -> 0.94f to 0.49f
-            NativeLibrary.ButtonType.BUTTON_B -> 0.87f to 0.68f
-            NativeLibrary.ButtonType.BUTTON_X -> 0.87f to 0.30f
-            NativeLibrary.ButtonType.BUTTON_Y -> 0.83f to 0.49f
-            NativeLibrary.ButtonType.TRIGGER_L -> 0.09f to 0.10f
-            NativeLibrary.ButtonType.TRIGGER_R -> 0.91f to 0.10f
-            NativeLibrary.ButtonType.BUTTON_ZL -> 0.19f to 0.10f
-            NativeLibrary.ButtonType.BUTTON_ZR -> 0.81f to 0.10f
-            NativeLibrary.ButtonType.STICK_LEFT -> 0.12f to 0.42f
-            NativeLibrary.ButtonType.DPAD_UP -> 0.12f to 0.79f
-            NativeLibrary.ButtonType.STICK_C -> 0.91f to 0.88f
-            NativeLibrary.ButtonType.BUTTON_START -> 0.56f to 0.91f
-            NativeLibrary.ButtonType.BUTTON_SELECT -> 0.44f to 0.91f
-            NativeLibrary.ButtonType.BUTTON_HOME -> 0.34f to 0.91f
-            NativeLibrary.ButtonType.BUTTON_SWAP -> 0.66f to 0.91f
-            NativeLibrary.ButtonType.BUTTON_TURBO -> 0.24f to 0.91f
-            Hotkey.COMBO_BUTTON.button -> 0.76f to 0.91f
-            else -> 0.50f to 0.91f
-        }
-
-        private fun foldableScale(
-            context: Context,
-            id: Int,
-            scale: Float,
-            area: Rect?
-        ): Float {
-            if (area == null) return scale
+        // A slot already excludes both game screens and every other control.
+        // The global/per-button scale can make a control smaller but cannot
+        // expand it past its own slot. Leave a small visual/touch separation.
+        private fun foldableScale(context: Context, scale: Float, slot: Rect?): Float {
+            if (slot == null) return scale
             val dm = context.resources.displayMetrics
             val screenMin = min(dm.widthPixels, dm.heightPixels).coerceAtLeast(1)
-            val (maxWidthFraction, maxHeightFraction) = when (id) {
-                NativeLibrary.ButtonType.DPAD_UP,
-                NativeLibrary.ButtonType.STICK_LEFT,
-                NativeLibrary.ButtonType.STICK_C -> 0.18f to 0.30f
-                NativeLibrary.ButtonType.BUTTON_START,
-                NativeLibrary.ButtonType.BUTTON_SELECT,
-                NativeLibrary.ButtonType.BUTTON_HOME,
-                NativeLibrary.ButtonType.BUTTON_SWAP,
-                NativeLibrary.ButtonType.BUTTON_TURBO,
-                Hotkey.COMBO_BUTTON.button -> 0.09f to 0.14f
-                else -> 0.10f to 0.18f
-            }
-            val maxPixels = min(
-                area.width() * maxWidthFraction, area.height() * maxHeightFraction
-            ).coerceAtLeast(1f)
+            val maxPixels = (min(slot.width(), slot.height()) * 0.90f).coerceAtLeast(1f)
             return min(scale, maxPixels / screenMin).coerceAtLeast(1f / screenMin)
         }
 
         private fun foldablePosition(
-            area: Rect?,
-            id: Int,
+            slot: Rect?,
             width: Int,
             height: Int,
             defaultX: Int,
             defaultY: Int
         ): Pair<Int, Int> {
-            if (area == null) return defaultX to defaultY
-            val (xFraction, yFraction) = foldableAnchor(id)
-            val x = (area.left + xFraction * area.width() - width / 2f).roundToInt()
-            val y = (area.top + yFraction * area.height() - height / 2f).roundToInt()
-            return x.coerceIn(area.left, (area.right - width).coerceAtLeast(area.left)) to
-                y.coerceIn(area.top, (area.bottom - height).coerceAtLeast(area.top))
+            if (slot == null) return defaultX to defaultY
+            return slot.left + (slot.width() - width) / 2 to
+                slot.top + (slot.height() - height) / 2
         }
 
         /**
@@ -1333,7 +1364,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             scale *= (preferences.getInt("controlScale-$buttonId", 50) + 50).toFloat()
             scale /= 100f
 
-            scale = foldableScale(context, buttonId, scale, foldableArea)
+            scale = foldableScale(context, scale, foldableArea)
 
             val opacity: Int = preferences.getInt("controlOpacity", 50) * 255 / 100
 
@@ -1356,7 +1387,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             val width = overlayDrawable.width
             val height = overlayDrawable.height
             val (drawableX, drawableY) = foldablePosition(
-                foldableArea, buttonId, width, height,
+                foldableArea, width, height,
                 preferences.getFloat(xKey, 0f).toInt(),
                 preferences.getFloat(yKey, 0f).toInt()
             )
@@ -1412,7 +1443,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
 
             scale /= 100f
 
-            scale = foldableScale(context, buttonUp, scale, foldableArea)
+            scale = foldableScale(context, scale, foldableArea)
 
             val opacity: Int = preferences.getInt("controlOpacity", 50) * 255 / 100
 
@@ -1438,7 +1469,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             val width = overlayDrawable.width
             val height = overlayDrawable.height
             val (drawableX, drawableY) = foldablePosition(
-                foldableArea, buttonUp, width, height,
+                foldableArea, width, height,
                 preferences.getFloat("$buttonUp$orientation-X", 0f).toInt(),
                 preferences.getFloat("$buttonUp$orientation-Y", 0f).toInt()
             )
@@ -1482,7 +1513,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             scale *= (preferences.getInt("controlScale-$joystick", 50) + 50).toFloat()
             scale /= 100f
 
-            scale = foldableScale(context, joystick, scale, foldableArea)
+            scale = foldableScale(context, scale, foldableArea)
 
             val opacity: Int = preferences.getInt("controlOpacity", 50) * 255 / 100
 
@@ -1505,7 +1536,7 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) :
             val outerSize = bitmapOuter.width
             val scaledOuterSize = (outerSize / outerScale).toInt().coerceAtLeast(1)
             val (drawableX, drawableY) = foldablePosition(
-                foldableArea, joystick, scaledOuterSize, scaledOuterSize,
+                foldableArea, scaledOuterSize, scaledOuterSize,
                 preferences.getFloat("$joystick$orientation-X", 0f).toInt(),
                 preferences.getFloat("$joystick$orientation-Y", 0f).toInt()
             )

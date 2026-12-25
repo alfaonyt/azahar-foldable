@@ -21,6 +21,24 @@ static void CheckRect(Rect r, Pixel w, Pixel h, Pixel source_width) {
     }
 }
 
+static bool NonEmpty(Rect r) {
+    return r.left < r.right && r.top < r.bottom;
+}
+
+static void CheckSlots(const Geometry& g, const Panes& panes, Rect safe) {
+    const auto slots = MakeSlots(panes, safe);
+    for (std::size_t i = 0; i < slots.size(); ++i) {
+        const auto& r = slots[i];
+        if (!NonEmpty(r)) continue;
+        assert(r.left >= safe.left && r.top >= safe.top);
+        assert(r.right <= safe.right && r.bottom <= safe.bottom);
+        assert(!Overlap(r, g.top) && !Overlap(r, g.bottom));
+        for (std::size_t j = 0; j < i; ++j) {
+            assert(!NonEmpty(slots[j]) || !Overlap(r, slots[j]));
+        }
+    }
+}
+
 static void Check(Pixel w, Pixel h, Mode mode, Pixel start, Pixel end, bool swapped,
                   bool integer_scaling, bool controls) {
     const auto g = Make(w, h, mode, start, end, swapped, integer_scaling, controls);
@@ -28,6 +46,14 @@ static void Check(Pixel w, Pixel h, Mode mode, Pixel start, Pixel end, bool swap
     CheckRect(g->top, w, h, 400);
     CheckRect(g->bottom, w, h, 320);
     assert(!Overlap(g->top, g->bottom));
+    if (controls) {
+        const auto panes = MakePanes(w, h, mode, start, end, swapped, true);
+        assert(panes);
+        CheckSlots(*g, *panes, {0, 0, w, h});
+        // Model overlay cutouts/navigation insets without changing the display.
+        CheckSlots(*g, *panes, {w / 25, h / 20, w - w / 30, h - h / 14});
+        CheckSlots(*g, *panes, {w / 10, h / 10, w - w / 10, h - h / 10});
+    }
     const auto& first = swapped ? g->bottom : g->top;
     const auto& second = swapped ? g->top : g->bottom;
     const bool valid_split = start >= 1500 && start <= end && end <= 8500;
@@ -87,6 +113,26 @@ int main() {
                 }
             }
         }
+    }
+
+    // Regression for the reported Razr Fold landscape screenshots: the display
+    // uses 2484x2232 while the separate overlay can end near y=2080.
+    for (auto mode : {Mode::Auto, Mode::Horizontal}) {
+        const auto panes = MakePanes(2484, 2232, mode, 4900, 5100, false, true);
+        const auto g = Make(2484, 2232, mode, 4900, 5100, false, false, true);
+        assert(panes && g);
+        const Rect visible{0, 0, 2484, 2080};
+        CheckSlots(*g, *panes, visible);
+        const auto slots = MakeSlots(*panes, visible);
+        for (const auto& slot : slots) assert(NonEmpty(slot));
+        const auto select = slots[static_cast<std::size_t>(Slot::Select)];
+        const auto start = slots[static_cast<std::size_t>(Slot::Start)];
+        assert(select.top >= g->bottom.bottom);
+        assert(start.top >= g->bottom.bottom);
+        assert(select.Height() >= 95 && start.Height() >= 95);
+        std::cout << "Razr Fold: top=" << g->top.Width() << "x" << g->top.Height()
+                  << ", bottom=" << g->bottom.Width() << "x" << g->bottom.Height()
+                  << ", Select/Start footer=" << select.Height() << "px tall\n";
     }
 
     // Exhaustive small-window sizes guard against unsigned underflow and zero-size panes.

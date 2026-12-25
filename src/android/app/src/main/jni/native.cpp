@@ -3,6 +3,7 @@
 // Refer to the LICENSE.txt file included.
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <codecvt>
 #include <thread>
@@ -40,6 +41,7 @@
 #include "core/core.h"
 #include "core/frontend/applets/default_applets.h"
 #include "core/frontend/camera/factory.h"
+#include "core/frontend/foldable_layout_geometry.h"
 #include "core/hle/service/am/am.h"
 #include "core/hle/service/fs/archive.h"
 #include "core/hle/service/nfc/nfc.h"
@@ -585,6 +587,39 @@ void Java_org_citra_citra_1emu_NativeLibrary_setAndroidFoldableLayout(
     if (window && s_surface && Core::System::GetInstance().IsPoweredOn()) {
         window->RefreshFoldableLayout();
     }
+}
+
+jintArray Java_org_citra_citra_1emu_NativeLibrary_getAndroidFoldableControlSlots(
+    JNIEnv* env, [[maybe_unused]] jobject obj, jint width, jint height, jint mode,
+    jint hinge_start, jint hinge_end, jboolean swapped, jint visible_left, jint visible_top,
+    jint visible_right, jint visible_bottom) {
+    const auto pixel = [](jint value) {
+        return static_cast<FoldableLayout::Pixel>(std::max(0, value));
+    };
+    const auto panes = FoldableLayout::MakePanes(
+        pixel(width), pixel(height),
+        mode >= 1 && mode <= 3 ? static_cast<FoldableLayout::Mode>(mode)
+                               : FoldableLayout::Mode::Disabled,
+        pixel(hinge_start), pixel(hinge_end), swapped, true);
+    if (!panes) {
+        return env->NewIntArray(0);
+    }
+    const auto slots = FoldableLayout::MakeSlots(
+        *panes, {pixel(visible_left), pixel(visible_top), pixel(visible_right),
+                 pixel(visible_bottom)});
+    std::array<jint, static_cast<std::size_t>(FoldableLayout::Slot::Count) * 4> bounds{};
+    for (std::size_t i = 0; i < slots.size(); ++i) {
+        bounds[i * 4] = static_cast<jint>(slots[i].left);
+        bounds[i * 4 + 1] = static_cast<jint>(slots[i].top);
+        bounds[i * 4 + 2] = static_cast<jint>(slots[i].right);
+        bounds[i * 4 + 3] = static_cast<jint>(slots[i].bottom);
+    }
+    const auto count = static_cast<jsize>(bounds.size());
+    jintArray result = env->NewIntArray(count);
+    if (result != nullptr) {
+        env->SetIntArrayRegion(result, 0, count, bounds.data());
+    }
+    return result;
 }
 
 void Java_org_citra_citra_1emu_NativeLibrary_updateFramebuffer([[maybe_unused]] JNIEnv* env,

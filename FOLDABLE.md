@@ -10,7 +10,7 @@ Unofficial Android-specific adaptation for book-style foldables (including the M
 - Select **Off** to return to stock layouts. Switching to manual layout/rotation or manual overlay editing turns off the adaptive layout. Primary stereoscopic rendering falls back to stock layout.
 - When using a physical controller, hiding the virtual controls expands the game screens into the reserved control area.
 
-The foldable geometry passed 19,515 standalone C++20 validation cases, including the published Razr Fold display resolutions. On-device integration and Motorola rear display support are experimental and have not yet been verified.
+The foldable geometry passed 19,515 standalone C++20 validation cases, including the published Razr Fold display resolutions. The renderer and overlay now share the same disjoint regions: movement controls on the left, face buttons on the right, and START/SELECT in a dedicated footer below the lower screen. Every control has a separate slot, clipped to the actual overlay's safe bounds. Tests cover simulated cutouts and the reported 2484×2232 device screenshot with an overlay ending near y=2080. Stock/manual positions are unchanged. On-device integration and Motorola rear display support are experimental and have not yet been verified.
 
 ## Test build
 

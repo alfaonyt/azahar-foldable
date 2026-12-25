@@ -77,7 +77,7 @@ class FoldableLayoutController(
 
         if (mode == OFF || primaryStereo) {
             applyNative(Spec(OFF, 0, 0))
-            overlay.setFoldableControlArea(null, 0, 0)
+            overlay.setFoldableControlSlots(null, 0, 0)
             return
         }
 
@@ -123,28 +123,34 @@ class FoldableLayoutController(
 
         val overlayLocation = IntArray(2)
         overlay.getLocationInWindow(overlayLocation)
-        val controlTop = when (spec.mode) {
-            HORIZONTAL -> proportion(height, spec.end)
-            VERTICAL -> proportion(height, 7200)
-            else -> if (width.toLong() * 100 >= height.toLong() * 70 &&
-                width.toLong() * 100 < height.toLong() * 145
-            ) {
-                height / 2
-            } else {
-                proportion(height, 7200)
-            }
-        }
         val surfaceLeft = surfaceLocation[0] - overlayLocation[0]
         val surfaceTop = surfaceLocation[1] - overlayLocation[1]
-        val controlArea = Rect(
-            surfaceLeft,
-            surfaceTop + controlTop,
-            surfaceLeft + width,
-            surfaceTop + height
+
+        // Pass the exact overlap between the emulation view and input overlay to
+        // native geometry. The renderer and controls use the same pane divisions.
+        // Clipping happens before the slot calculation, so cutouts cannot slide
+        // buttons into either game screen.
+        val visible = Rect(0, 0, width, height)
+        if (!visible.intersect(
+                -surfaceLeft, -surfaceTop,
+                overlay.width - surfaceLeft, overlay.height - surfaceTop
+            )
+        ) {
+            visible.setEmpty()
+        }
+        val slots = NativeLibrary.getAndroidFoldableControlSlots(
+            width, height, spec.mode, spec.start, spec.end,
+            EmulationMenuSettings.swapScreens,
+            visible.left, visible.top, visible.right, visible.bottom
         )
-        // Cutout insets may make the overlay slightly smaller than the game surface.
-        if (controlArea.intersect(0, 0, overlay.width, overlay.height)) {
-            overlay.setFoldableControlArea(controlArea, -surfaceLeft, -surfaceTop)
+        if (slots.size == 17 * 4) {
+            val rects = List(17) { index ->
+                val i = index * 4
+                val rect = Rect(slots[i], slots[i + 1], slots[i + 2], slots[i + 3])
+                if (!rect.isEmpty) rect.offset(surfaceLeft, surfaceTop)
+                rect
+            }
+            overlay.setFoldableControlSlots(rects, -surfaceLeft, -surfaceTop)
         }
     }
 
@@ -180,8 +186,5 @@ class FoldableLayoutController(
 
         private fun normalize(value: Int, length: Int): Int =
             (value.toLong() * 10000 / length).coerceIn(0, 10000).toInt()
-
-        private fun proportion(length: Int, fraction: Int): Int =
-            (length.toLong() * fraction / 10000).toInt()
     }
 }

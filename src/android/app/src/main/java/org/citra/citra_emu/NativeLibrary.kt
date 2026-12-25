@@ -226,6 +226,20 @@ object NativeLibrary {
         reserveControls: Boolean
     )
 
+    /** Controller regions from the same geometry used to render both game screens. */
+    external fun getAndroidFoldableControlSlots(
+        width: Int,
+        height: Int,
+        mode: Int,
+        hingeStart: Int,
+        hingeEnd: Int,
+        swapped: Boolean,
+        visibleLeft: Int,
+        visibleTop: Int,
+        visibleRight: Int,
+        visibleBottom: Int
+    ): IntArray
+
     /**
      * Swaps the top and bottom screens.
      */
